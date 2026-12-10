@@ -267,111 +267,116 @@ class ALttPRWorld(World):
     def generate_output(self, output_directory: str) -> None:
         # Now that Archipelago has placed every item, we tell the standalone randomizer where every item belongs.
         # Including creating AP items
-        for location in self.multiworld.get_filled_locations(self.player):
-            if location.item.player == self.player:
-                dr_location = self.door_rando_world.get_location(location.name, 1)
-                if dr_location.item is not None:
-                    # This is a prefilled location, probably a dungeon item
-                    continue
-
-                dr_item = ItemFactory(location.item.name, 1)
-            else:
-                trap_classification = None
-                # If this is trap + another classification, use the other classification
-                if location.item.classification == ItemClassification.trap:
-                    if self.options.trap_appearance == "major_only":
-                        trap_classification = ItemClassification.progression
-                    elif self.options.trap_appearance == "junk_only":
-                        trap_classification = ItemClassification.filler
-                    else:
-                        trap_classification = self.random.choice([ItemClassification.progression, ItemClassification.useful, ItemClassification.filler])
-
-                # Using a player ID on a boss prize softlocks the game without sending the check
-                player_id = location.item.player if "Prize" not in location.name else 0
-                if location.item.classification & ItemClassification.progression or trap_classification == ItemClassification.progression:
-                    dr_item = ItemFactory("Progression AP Item", 1, player_id)
-                elif location.item.classification & ItemClassification.useful or trap_classification == ItemClassification.useful:
-                    dr_item = ItemFactory("Useful AP Item", 1, player_id)
-                else:
-                    dr_item = ItemFactory("Filler AP Item", 1, player_id)
-
-                self.set_hint_and_credits_text(dr_item, location.item)
-
-            self.door_rando_world.push_item(self.door_rando_world.get_location(location.name, 1), dr_item, collect=False, skip_access_check=True)
-
-        # An extra function must be called to handle randomized items in shops
-        if self.options.shopsanity.value:
-            customize_shops(self.door_rando_world, 1)
-
-        # Create hints for Saha and the Bomb Shop, if their prizes are in another world
-        hint_text = {}
-        if self.options.prize_shuffle.value:
-            for item_name in ["Crystal 5", "Crystal 6", "Green Pendant"]:
-                if item_name not in self.options.start_inventory:
-                    item_location = self.multiworld.find_item(item_name, self.player)
-                    if item_location.player != self.player:
-                        hint_text[item_name] = f"at {self.multiworld.player_name[item_location.player]}'s {item_location.name}"
-
-        # Create hint for ganon's vulnerability item
-        ganon_item_locations = []
-        if self.options.ganon_vulnerability_item == "silver":
-            ganon_item_locations = self.multiworld.find_item_locations("Progressive Bow", self.player)
-        elif self.options.ganon_vulnerability_item == "boomerang":
-            ganon_item_locations = self.multiworld.find_item_locations("Red Boomerang", self.player) + self.multiworld.find_item_locations("Blue Boomerang", self.player)
-        elif self.options.ganon_vulnerability_item == "hookshot":
-            ganon_item_locations = self.multiworld.find_item_locations("Hookshot", self.player)
-        elif self.options.ganon_vulnerability_item == "powder":
-            ganon_item_locations = self.multiworld.find_item_locations("Magic Powder", self.player)
-        elif self.options.ganon_vulnerability_item == "fire_rod":
-            ganon_item_locations = self.multiworld.find_item_locations("Fire Rod", self.player)
-        elif self.options.ganon_vulnerability_item == "ice_rod":
-            ganon_item_locations = self.multiworld.find_item_locations("Ice Rod", self.player)
-        elif self.options.ganon_vulnerability_item == "bombos":
-            ganon_item_locations = self.multiworld.find_item_locations("Bombos", self.player)
-        elif self.options.ganon_vulnerability_item == "ether":
-            ganon_item_locations = self.multiworld.find_item_locations("Ether", self.player)
-        elif self.options.ganon_vulnerability_item == "quake":
-            ganon_item_locations = self.multiworld.find_item_locations("Quake", self.player)
-        elif self.options.ganon_vulnerability_item == "hammer":
-            ganon_item_locations = self.multiworld.find_item_locations("Hammer", self.player)
-        elif self.options.ganon_vulnerability_item == "somaria":
-            ganon_item_locations = self.multiworld.find_item_locations("Cane of Somaria", self.player)
-        elif self.options.ganon_vulnerability_item == "byrna":
-            ganon_item_locations = self.multiworld.find_item_locations("Cane of Byrna", self.player)
-
-        hint_text["Ganon Item"] = [
-            self.door_rando_world.get_location(location.name, 1).hint_text.replace("Ganon's", "my")
-            if location.player == self.player
-            else f"at {self.multiworld.player_name[location.player]}'s {location.name}"
-            for location in ganon_item_locations
-        ]
-
-        # Create a ROM patch
-        rom = ALttPRRom(self.player, self.player_name, self.seed_hash, self.options.sprite.value if not self.options.local_sprite else "local")
         try:
-            patch_rom(self.door_rando_world, rom, 1, 1, is_mystery=False, hint_text=hint_text)
-        except RuntimeError as e:
-            # TODO: We're in bad shape if this happens, because it still runs generate_output
-            # But raising the exception freezes AP. Not sure what to do about errors in generate_output?
-            logger.error(f"Unknown error occurred while patching the ALttPR ROM: {e}")
+            for location in self.multiworld.get_filled_locations(self.player):
+                if location.item.player == self.player:
+                    dr_location = self.door_rando_world.get_location(location.name, 1)
+                    if dr_location.item is not None:
+                        # This is a prefilled location, probably a dungeon item
+                        continue
 
-        # Set the ROM name with AP per-slot info, so AP can tell different LttP ROMs apart
-        rom.name = bytearray(f"LTTP{self.world_version.as_simple_string().replace(".","")}_{self.player}_{self.multiworld.seed:11}", 'utf8')[:21]
-        rom.name.extend([0] * (21 - len(rom.name)))
-        rom.write_bytes(0x7FC0, rom.name)
+                    dr_item = ItemFactory(location.item.name, 1)
+                else:
+                    trap_classification = None
+                    # If this is trap + another classification, use the other classification
+                    if location.item.classification == ItemClassification.trap:
+                        if self.options.trap_appearance == "major_only":
+                            trap_classification = ItemClassification.progression
+                        elif self.options.trap_appearance == "junk_only":
+                            trap_classification = ItemClassification.filler
+                        else:
+                            trap_classification = self.random.choice([ItemClassification.progression, ItemClassification.useful, ItemClassification.filler])
 
-        # Set AP player names in the ROM
-        ROM_PLAYER_LIMIT = 255
-        encoded_players = self.multiworld.players + len(self.multiworld.groups)
-        for p in range(1, min(encoded_players + 1, ROM_PLAYER_LIMIT)):
-            rom.write_bytes(0x195FFC + ((p - 1) * 32), hud_format_text(self.multiworld.player_name[p]))
-        rom.write_bytes(0x195FFC + ((ROM_PLAYER_LIMIT - 1) * 32), hud_format_text("Archipelago"))
+                    # Using a player ID on a boss prize softlocks the game without sending the check
+                    player_id = location.item.player if "Prize" not in location.name else 0
+                    if location.item.classification & ItemClassification.progression or trap_classification == ItemClassification.progression:
+                        dr_item = ItemFactory("Progression AP Item", 1, player_id)
+                    elif location.item.classification & ItemClassification.useful or trap_classification == ItemClassification.useful:
+                        dr_item = ItemFactory("Useful AP Item", 1, player_id)
+                    else:
+                        dr_item = ItemFactory("Filler AP Item", 1, player_id)
 
-        # Change settings which don't affect logic, like quickswapping
-        self.apply_player_settings(rom)
-        rom.write(os.path.join(output_directory, f"{self.multiworld.get_out_file_name_base(self.player)}.apalttpr"))
-        self.rom_name = rom.name
-        self.finished_generating.set()
+                    self.set_hint_and_credits_text(dr_item, location.item)
+
+                self.door_rando_world.push_item(self.door_rando_world.get_location(location.name, 1), dr_item, collect=False, skip_access_check=True)
+
+            # An extra function must be called to handle randomized items in shops
+            if self.options.shopsanity.value:
+                customize_shops(self.door_rando_world, 1)
+
+            # Create hints for Saha and the Bomb Shop, if their prizes are in another world
+            hint_text = {}
+            if self.options.prize_shuffle.value:
+                for item_name in ["Crystal 5", "Crystal 6", "Green Pendant"]:
+                    if item_name not in self.options.start_inventory:
+                        item_location = self.multiworld.find_item(item_name, self.player)
+                        if item_location.player != self.player:
+                            hint_text[item_name] = f"at {self.multiworld.player_name[item_location.player]}'s {item_location.name}"
+
+            # Create hint for ganon's vulnerability item
+            ganon_item_locations = []
+            if self.options.ganon_vulnerability_item == "silver":
+                ganon_item_locations = self.multiworld.find_item_locations("Progressive Bow", self.player)
+            elif self.options.ganon_vulnerability_item == "boomerang":
+                ganon_item_locations = self.multiworld.find_item_locations("Red Boomerang", self.player) + self.multiworld.find_item_locations("Blue Boomerang", self.player)
+            elif self.options.ganon_vulnerability_item == "hookshot":
+                ganon_item_locations = self.multiworld.find_item_locations("Hookshot", self.player)
+            elif self.options.ganon_vulnerability_item == "powder":
+                ganon_item_locations = self.multiworld.find_item_locations("Magic Powder", self.player)
+            elif self.options.ganon_vulnerability_item == "fire_rod":
+                ganon_item_locations = self.multiworld.find_item_locations("Fire Rod", self.player)
+            elif self.options.ganon_vulnerability_item == "ice_rod":
+                ganon_item_locations = self.multiworld.find_item_locations("Ice Rod", self.player)
+            elif self.options.ganon_vulnerability_item == "bombos":
+                ganon_item_locations = self.multiworld.find_item_locations("Bombos", self.player)
+            elif self.options.ganon_vulnerability_item == "ether":
+                ganon_item_locations = self.multiworld.find_item_locations("Ether", self.player)
+            elif self.options.ganon_vulnerability_item == "quake":
+                ganon_item_locations = self.multiworld.find_item_locations("Quake", self.player)
+            elif self.options.ganon_vulnerability_item == "hammer":
+                ganon_item_locations = self.multiworld.find_item_locations("Hammer", self.player)
+            elif self.options.ganon_vulnerability_item == "somaria":
+                ganon_item_locations = self.multiworld.find_item_locations("Cane of Somaria", self.player)
+            elif self.options.ganon_vulnerability_item == "byrna":
+                ganon_item_locations = self.multiworld.find_item_locations("Cane of Byrna", self.player)
+
+            hint_text["Ganon Item"] = [
+                self.door_rando_world.get_location(location.name, 1).hint_text.replace("Ganon's", "my")
+                if location.player == self.player
+                else f"at {self.multiworld.player_name[location.player]}'s {location.name}"
+                for location in ganon_item_locations
+            ]
+
+            # Create a ROM patch
+            rom = ALttPRRom(self.player, self.player_name, self.seed_hash, self.options.sprite.value if not self.options.local_sprite else "local")
+            try:
+                patch_rom(self.door_rando_world, rom, 1, 1, is_mystery=False, hint_text=hint_text)
+            except RuntimeError as e:
+                # TODO: We're in bad shape if this happens, because it still runs generate_output
+                # But raising the exception freezes AP. Not sure what to do about errors in generate_output?
+                logger.error(f"Unknown error occurred while patching the ALttPR ROM: {e}")
+
+            # Set the ROM name with AP per-slot info, so AP can tell different LttP ROMs apart
+            rom.name = bytearray(f"LTTP{self.world_version.as_simple_string().replace(".","")}_{self.player}_{self.multiworld.seed:11}", 'utf8')[:21]
+            rom.name.extend([0] * (21 - len(rom.name)))
+            rom.write_bytes(0x7FC0, rom.name)
+
+            # Set AP player names in the ROM
+            ROM_PLAYER_LIMIT = 255
+            encoded_players = self.multiworld.players + len(self.multiworld.groups)
+            for p in range(1, min(encoded_players + 1, ROM_PLAYER_LIMIT)):
+                rom.write_bytes(0x195FFC + ((p - 1) * 32), hud_format_text(self.multiworld.player_name[p]))
+            rom.write_bytes(0x195FFC + ((ROM_PLAYER_LIMIT - 1) * 32), hud_format_text("Archipelago"))
+
+            # Change settings which don't affect logic, like quickswapping
+            self.apply_player_settings(rom)
+            rom.write(os.path.join(output_directory, f"{self.multiworld.get_out_file_name_base(self.player)}.apalttpr"))
+            self.rom_name = rom.name
+            self.finished_generating.set()
+        except Exception as e:
+            # Prevent modify_multiworld from hanging forever
+            self.finished_generating.set()
+            raise e
 
 
     def fill_slot_data(self) -> dict[str, typing.Any]:
@@ -402,6 +407,17 @@ class ALttPRWorld(World):
                     if location.address and outdoor_entrances and \
                        not (len(outdoor_entrances) == 1 and self.door_rando_world.get_entrance(outdoor_entrances[0], 1).vanilla):
                         hint_data[self.player][location.address] = ", ".join(outdoor_entrances)
+
+
+    def modify_multidata(self, multidata: dict):
+        self.finished_generating.wait(timeout=180)  # The timeout is hopefully set long enough to only trigger if there's been some kind of error
+        if self.rom_name:
+            # SNIClient connects to the AP server using an encoded ROM filename, instead of the player's name, for some reason.
+            # This tells the AP server to associate the ROM filename with our player's name.
+            new_name = base64.b64encode(bytes(self.rom_name)).decode()
+            multidata["connect_names"][new_name] = multidata["connect_names"][self.multiworld.player_name[self.player]]
+        else:
+            logger.error("ROM name is not set, cannot make needed multiworld changes in modify_multidata()")
 
 
     def write_spoiler(self, spoiler_handle: typing.TextIO) -> None:
@@ -654,17 +670,6 @@ class ALttPRWorld(World):
                            self.options.disable_music.value, None, triforce_gfx, ow_palettes,
                            uw_palettes, reduce_flashing, shuffle_sfx, shuffle_sfxinstruments,
                            shuffle_songinstruments, self.options.msu_resume.value)
-
-
-    def modify_multidata(self, multidata: dict):
-        self.finished_generating.wait()
-        if self.rom_name:
-            # SNIClient connects to the AP server using an encoded ROM filename, instead of the player's name, for some reason.
-            # This tells the AP server to associate the ROM filename with our player's name.
-            new_name = base64.b64encode(bytes(self.rom_name)).decode()
-            multidata["connect_names"][new_name] = multidata["connect_names"][self.multiworld.player_name[self.player]]
-        else:
-            logger.error("ROM name is not set, cannot make needed multiworld changes in modify_multidata()")
 
 
     def is_bug_net_progression(self):
