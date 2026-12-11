@@ -1,6 +1,7 @@
 import base64
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 import logging
+import math
 import os
 import threading
 import typing
@@ -748,6 +749,22 @@ class ALttPRWorld(World):
 
         if len(errors) > 0:
             raise OptionError("\n".join(errors))
+
+        # Clamp down the Triforce Piece total and goal to a legal value, if needed
+        max_triforce_pieces = 100 + (24 if self.options.shopsanity else 0) + (714 if self.options.enemy_drop_shuffle == "underworld" else 0)
+        if self.options.potsanity == "lottery":
+            max_triforce_pieces = max_triforce_pieces + 750  # Approximate, it always hits the 850 max
+        elif self.options.potsanity == "dungeon":
+            max_triforce_pieces = max_triforce_pieces + 639
+        elif self.options.potsanity == "cave" or self.options.potsanity == "cavekeys":
+            max_triforce_pieces = max_triforce_pieces + 144
+        max_triforce_pieces = min(max_triforce_pieces, 850)  # More than 850 Triforce Pieces causes errors in standalone OWR, so this is a hard ceiling
+
+        triforce_total = self.options.triforce_hunt_total.value
+        if max_triforce_pieces < triforce_total:
+            clamp_percentage = max_triforce_pieces / triforce_total
+            self.options.triforce_hunt_total.value = max_triforce_pieces
+            self.options.triforce_hunt_goal.value = max(1, math.floor(self.options.triforce_hunt_goal.value * clamp_percentage))
 
 
     def check_option(self, option_name: str, valid_values: list[str | int], errors: list[str]) -> None:

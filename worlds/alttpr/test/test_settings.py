@@ -1,5 +1,104 @@
-from BaseClasses import MultiWorld
+import math
+import typing
+
+from test.param import classvar_matrix
 from .bases import ALttPRTestBaseNoDefaultTests
+
+
+class TestTriforceTotalBaseSettings(ALttPRTestBaseNoDefaultTests):
+    options = {
+        "goal": "triforcehunt",
+        "triforce_hunt_goal": 100,
+        "triforce_hunt_total": 100,
+    }
+
+    def test_max_triforce_pieces_base_settings(self):
+        assert self.world.door_rando_world.treasure_hunt_count[1] == 100
+        assert self.world.door_rando_world.treasure_hunt_total[1] == 100
+
+
+class TestTriforceTotalBaseSettingsClamped(ALttPRTestBaseNoDefaultTests):
+    options = {
+        "goal": "triforcehunt",
+        "triforce_hunt_goal": 100,
+        "triforce_hunt_total": 200,
+    }
+
+    def test_max_triforce_pieces_base_settings_clamped(self):
+        assert self.world.door_rando_world.treasure_hunt_count[1] == 50
+        assert self.world.door_rando_world.treasure_hunt_total[1] == 100
+
+
+# This tests the maximum number of triforce pieces allowed with different settings,
+# and whether the total is correctly clamped down if it's too high.
+# The info passed in is Shopsanity, Pottery, Enemy Drop Shuffle, and total Triforce Pieces.
+# @classvar_matrix(triforce_info=[
+#     (False, "none", "none", 100),  # Default settings
+#     (True, "none", "none", 124),  # Shopsanity
+#     (False, "cave", "none", 244),  # Cave pots
+#     (True, "cave", "none", 268),  # Cave pots + shopsanity
+#     (False, "dungeon", "none", 739),  # Dungeon pots
+#     (True, "dungeon", "none", 763),  # Dungeon pots + shopsanity
+#     (False, "lottery", "none", 850),  # Pottery Lottery
+#     (True, "lottery", "none", 850),  # Pottery Lottery + shopsanity
+#     (False, "none", "underworld", 814),  # Underworld drop
+#     (True, "none", "underworld", 838),  # Underworld drop + shopsanity
+#     (False, "cave", "underworld", 850),  # Underworld drop + cave pots
+#     (True, "cave", "underworld", 850),  # Underworld drop + cave pots + shopsanity
+#     (False, "dungeon", "underworld", 850),  # Underworld drop + dungeon pots
+#     (True, "dungeon", "underworld", 850),  # Underworld drop + dungeon pots + shopsanity
+#     (False, "lottery", "underworld", 850),  # Underworld drop + pottery lottery
+#     (True, "lottery", "underworld", 850),  # Underworld drop + pottery lottery + shopsanity
+# ])
+class TestTriforceGoal(ALttPRTestBaseNoDefaultTests):
+    auto_construct = False
+    triforce_info = [
+     (False, "none", "none", 100),  # Default settings
+     (True, "none", "none", 124),  # Shopsanity
+     (False, "cave", "none", 244),  # Cave pots
+     (True, "cave", "none", 268),  # Cave pots + shopsanity
+     (False, "dungeon", "none", 739),  # Dungeon pots
+     (True, "dungeon", "none", 763),  # Dungeon pots + shopsanity
+     (False, "lottery", "none", 850),  # Pottery Lottery
+     (True, "lottery", "none", 850),  # Pottery Lottery + shopsanity
+     (False, "none", "underworld", 814),  # Underworld drop
+     (True, "none", "underworld", 838),  # Underworld drop + shopsanity
+     (False, "cave", "underworld", 850),  # Underworld drop + cave pots
+     (True, "cave", "underworld", 850),  # Underworld drop + cave pots + shopsanity
+     (False, "dungeon", "underworld", 850),  # Underworld drop + dungeon pots
+     (True, "dungeon", "underworld", 850),  # Underworld drop + dungeon pots + shopsanity
+     (False, "lottery", "underworld", 850),  # Underworld drop + pottery lottery
+     (True, "lottery", "underworld", 850),  # Underworld drop + pottery lottery + shopsanity
+    ]
+
+    def test_triforce_goal(self):
+        for info in self.triforce_info:
+            with self.subTest(info=info):
+                triforce_hunt_goal = math.floor(info[3] / 2)
+                triforce_hunt_total = info[3]
+                self.options["shopsanity"] = info[0]
+                self.options["potsanity"] = info[1]
+                self.options["enemy_drop_shuffle"] = info[2]
+                self.options["triforce_hunt_goal"] = triforce_hunt_goal
+                self.options["triforce_hunt_total"] = triforce_hunt_total
+
+                self.world_setup()
+                assert self.world.door_rando_world.treasure_hunt_count[1] == triforce_hunt_goal
+                assert self.world.door_rando_world.treasure_hunt_total[1] == triforce_hunt_total
+
+                if triforce_hunt_total < 850:
+                    self.options["triforce_hunt_goal"] = triforce_hunt_goal + 1
+                    self.options["triforce_hunt_total"] = triforce_hunt_total + 1
+                    self.world_setup()
+                    assert self.world.door_rando_world.treasure_hunt_count[1] == triforce_hunt_goal
+                    assert self.world.door_rando_world.treasure_hunt_total[1] == triforce_hunt_total
+
+                if triforce_hunt_total <= 425:
+                    self.options["triforce_hunt_goal"] = triforce_hunt_goal * 2
+                    self.options["triforce_hunt_total"] = triforce_hunt_total * 2
+                    self.world_setup()
+                    assert self.world.door_rando_world.treasure_hunt_count[1] == triforce_hunt_goal
+                    assert self.world.door_rando_world.treasure_hunt_total[1] == triforce_hunt_total
 
 
 class TestKeyDropOverridesNoPottery(ALttPRTestBaseNoDefaultTests):
