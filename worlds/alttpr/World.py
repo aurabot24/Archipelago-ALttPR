@@ -752,8 +752,18 @@ class ALttPRWorld(World):
 
         # Clamp down the Triforce Piece total and goal to a legal value, if needed
         max_triforce_pieces = 100 + (24 if self.options.shopsanity else 0) + (714 if self.options.enemy_drop_shuffle == "underworld" else 0)
+        if self.options.bombless_start:
+            max_triforce_pieces = max_triforce_pieces - 2
+        if self.options.goal == "trinity":
+            # Placing the Triforce on ped means one less location to fit Triforce Pieces
+            max_triforce_pieces = max_triforce_pieces - 1
+        if self.options.door_shuffle != "vanilla" and self.options.extra_keys.value != 0:
+            # Extra keys adds at least 13 keys to the itempool, and potentially up to 37 with very specific dungeon key counts
+            # There are 61 vanilla keys, and the extra_keys option should be divided by 10 to make a percentage,
+            # hence the hardcoded 6 here.
+            max_triforce_pieces = max_triforce_pieces - ((6 * self.options.extra_keys.value) + 13)
         if self.options.potsanity == "lottery":
-            max_triforce_pieces = max_triforce_pieces + 750  # Approximate, it always hits the 850 max
+            max_triforce_pieces = max_triforce_pieces + 850  # Approximate, it always hits the 850 max
         elif self.options.potsanity == "dungeon":
             max_triforce_pieces = max_triforce_pieces + 639
         elif self.options.potsanity == "cave" or self.options.potsanity == "cavekeys":

@@ -52,6 +52,9 @@ class TestTriforceTotalBaseSettingsClamped(ALttPRTestBaseNoDefaultTests):
 # ])
 class TestTriforceGoal(ALttPRTestBaseNoDefaultTests):
     auto_construct = False
+    options = {
+        "goal": "triforcehunt",
+    }
     triforce_info = [
      (False, "none", "none", 100),  # Default settings
      (True, "none", "none", 124),  # Shopsanity
@@ -87,6 +90,18 @@ class TestTriforceGoal(ALttPRTestBaseNoDefaultTests):
                 assert self.world.door_rando_world.treasure_hunt_total[1] == triforce_hunt_total
 
                 if triforce_hunt_total < 850:
+                    self.options["bombless_start"] = True
+                    self.world_setup()
+                    assert self.world.door_rando_world.treasure_hunt_count[1] == triforce_hunt_goal - 1
+                    assert self.world.door_rando_world.treasure_hunt_total[1] == triforce_hunt_total - 2
+                    self.options["bombless_start"] = False
+
+                    self.options["goal"] = "trinity"
+                    self.world_setup()
+                    assert self.world.door_rando_world.treasure_hunt_count[1] == triforce_hunt_goal - 1
+                    assert self.world.door_rando_world.treasure_hunt_total[1] == triforce_hunt_total - 1
+                    self.options["goal"] = "triforcehunt"
+
                     self.options["triforce_hunt_goal"] = triforce_hunt_goal + 1
                     self.options["triforce_hunt_total"] = triforce_hunt_total + 1
                     self.world_setup()
@@ -99,6 +114,22 @@ class TestTriforceGoal(ALttPRTestBaseNoDefaultTests):
                     self.world_setup()
                     assert self.world.door_rando_world.treasure_hunt_count[1] == triforce_hunt_goal
                     assert self.world.door_rando_world.treasure_hunt_total[1] == triforce_hunt_total
+
+
+class TestTriforceGoalWithExtraKeys(ALttPRTestBaseNoDefaultTests):
+    # Extra keys for door shuffle can throw off the number of triforce pieces allowed
+    options = {
+        "goal": "triforcehunt",
+        "triforce_hunt_goal": 50,
+        "triforce_hunt_total": 100,
+        "door_shuffle": "basic",
+        "extra_keys": 40,
+    }
+
+    def test_triforce_goal_with_extra_keys(self):
+        # Conservatively reducing the triforce pieces by (40% of keys) + 13, in case every dungeon rounds unfavorably
+        assert self.world.door_rando_world.treasure_hunt_count[1] == 31
+        assert self.world.door_rando_world.treasure_hunt_total[1] == 63
 
 
 class TestKeyDropOverridesNoPottery(ALttPRTestBaseNoDefaultTests):

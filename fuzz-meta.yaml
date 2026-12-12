@@ -1,5 +1,5 @@
 "The Legend of Zelda: A Link to the Past":
   accessibility: full
-  triforce_hunt_goal: random-range-1-25
-  triforce_hunt_total: random-range-25-50
+  triforce_hunt_goal: random-range-1-500
+  triforce_hunt_total: random-range-500-850
   sprite: Link
