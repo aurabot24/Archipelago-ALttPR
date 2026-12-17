@@ -127,9 +127,10 @@ class TestTriforceGoalWithExtraKeys(ALttPRTestBaseNoDefaultTests):
     }
 
     def test_triforce_goal_with_extra_keys(self):
-        # Conservatively reducing the triforce pieces by (40% of keys) + 13, in case every dungeon rounds unfavorably
-        assert self.world.door_rando_world.treasure_hunt_count[1] == 31
-        assert self.world.door_rando_world.treasure_hunt_total[1] == 63
+        # Conservatively reducing the triforce pieces by (40% of keys) + 13, in case every dungeon rounds unfavorably,
+        # plus 4 for HC/CT map/compass/big key
+        assert self.world.door_rando_world.treasure_hunt_count[1] == 29
+        assert self.world.door_rando_world.treasure_hunt_total[1] == 59
 
 
 class TestKeyDropOverridesNoPottery(ALttPRTestBaseNoDefaultTests):

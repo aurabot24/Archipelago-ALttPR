@@ -363,7 +363,6 @@ class StateAdapter:
 
 
     def is_door_open(self, door_name: str, player) -> bool:
-        # Force the key logic to be handled
         return False
 
 

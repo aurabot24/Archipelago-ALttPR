@@ -744,9 +744,6 @@ class ALttPRWorld(World):
         if len(invalid_items) > 0:
             errors.append("The following items are not allowed in the starting inventory: " + ", ".join(invalid_items))
 
-        if self.options.world_mode == "standard" and self.options.door_shuffle != "vanilla":
-            errors.append("Standard world mode is not allowed with door shuffle.")
-
         if len(errors) > 0:
             raise OptionError("\n".join(errors))
 
@@ -757,11 +754,14 @@ class ALttPRWorld(World):
         if self.options.goal == "trinity":
             # Placing the Triforce on ped means one less location to fit Triforce Pieces
             max_triforce_pieces = max_triforce_pieces - 1
-        if self.options.door_shuffle != "vanilla" and self.options.extra_keys.value != 0:
-            # Extra keys adds at least 13 keys to the itempool, and potentially up to 37 with very specific dungeon key counts
-            # There are 61 vanilla keys, and the extra_keys option should be divided by 10 to make a percentage,
-            # hence the hardcoded 6 here.
-            max_triforce_pieces = max_triforce_pieces - ((6 * self.options.extra_keys.value) + 13)
+        if self.options.door_shuffle != "vanilla":
+            # Maps, Compasses, and Big Keys can be added for HC/CT
+            max_triforce_pieces = max_triforce_pieces - 4
+            if self.options.extra_keys.value != 0:
+                # Extra keys adds at least 13 keys to the itempool, and potentially up to 37 with very specific dungeon key counts
+                # There are 61 vanilla keys, and the extra_keys option should be divided by 10 to make a percentage,
+                # hence the hardcoded 6 here.
+                max_triforce_pieces = max_triforce_pieces - ((6 * self.options.extra_keys.value) + 13)
         if self.options.potsanity == "lottery":
             max_triforce_pieces = max_triforce_pieces + 850  # Approximate, it always hits the 850 max
         elif self.options.potsanity == "dungeon":
@@ -780,3 +780,21 @@ class ALttPRWorld(World):
     def check_option(self, option_name: str, valid_values: list[str | int], errors: list[str]) -> None:
         if not getattr(self.options, option_name) in valid_values:
             errors.append(f"Invalid value for option {option_name}: {getattr(self.options, option_name)}")
+
+
+    def print_dungeon_info(self, dungeon_name: str, state):
+        # Only run manually while debugging
+        checked_regions: list[str] = []
+        portals = Regions.dungeon_portals[dungeon_name]
+        regions_to_check = [self.get_region(portal) for portal in portals]
+
+        while regions_to_check:
+            region = regions_to_check.pop()
+            checked_regions.append(region.name)
+            print(f"{region.name}")
+            print(f"    can_reach: {region.can_reach(state)}")
+            for exit in region.exits:
+                new_region = exit.connected_region
+                print(f"    Connects to {new_region.name}. Can it be reached: {exit.can_reach(state)}")
+                if new_region.is_in_dungeon and new_region.name not in checked_regions:
+                    regions_to_check.append(new_region)

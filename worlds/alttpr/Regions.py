@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Callable, TYPE_CHECKING
 
-from BaseClasses import Entrance, Location, Region
+from BaseClasses import Entrance, Location, Region, MultiWorld
 
 from .ALttPDoorRandomizer.BaseClasses import CrystalBarrier, PotItem, PotFlags, RegionType
 from .ALttPDoorRandomizer.source.dungeon import EnemyList
@@ -147,6 +147,7 @@ def create_and_connect_regions(world: ALttPRWorld) -> None:
             if exit.door:
                 ap_entrance.blocked = blocked
                 ap_entrance.crystal = exit.door.crystal
+
             ap_region.exits.append(ap_entrance)
             ap_entrance.connect(ap_regions[exit.connected_region.name])
 

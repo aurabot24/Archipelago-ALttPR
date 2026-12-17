@@ -1,8 +1,7 @@
 from copy import deepcopy
 
-from data import slot_data_doors_boss_shuffle
 from .bases import ALttPRTestBaseNoDefaultTests
-from .data import slot_data_doors
+from .data import slot_data_doors, slot_data_doors_boss_shuffle
 
 
 class TestReadDoorsSlotData(ALttPRTestBaseNoDefaultTests):
