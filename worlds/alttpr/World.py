@@ -723,7 +723,7 @@ class ALttPRWorld(World):
             errors.append("Triforce Hunt Goal cannot be greater than Triforce Hunt Total.")
 
         if self.options.goal in ["bosshunt"] and not self.options.bosshunt_include_aga.value and self.options.bosses_needed_for_ganon.value > 10:
-            errors.append("Bosshunt Goal cannot require more than 10 bosses without including Agahnim.")
+            self.options.bosses_needed_for_ganon.value -= 2
 
         sprite = self.options.sprite.value.lower() if self.options.sprite else "link"
         if sprite != "link" and sprite not in Sprites.sprites:

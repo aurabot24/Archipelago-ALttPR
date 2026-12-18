@@ -222,3 +222,25 @@ class TestEnemyDropShuffleUnderworld(ALttPRTestBaseNoDefaultTests):
         assert self.world.door_rando_world.dropshuffle[1] == "underworld"
         assert len(self.world.door_rando_world.precollected_items) == 0
         assert self.world.door_rando_world.dungeon_counters[1] == "on"
+
+
+class TestBosshuntTwelveWithoutAgasClampedDown(ALttPRTestBaseNoDefaultTests):
+    options = {
+        "goal": "bosshunt",
+        "bosses_needed_for_ganon": 12,
+        "bosshunt_include_aga": "false",
+    }
+
+    def test_bosshunt_twelve_without_agas_clamped_down(self):
+        assert self.world.door_rando_world.bosses_ganon[1] == 10
+
+
+class TestBosshuntElevenWithoutAgasClampedDown(ALttPRTestBaseNoDefaultTests):
+    options = {
+        "goal": "bosshunt",
+        "bosses_needed_for_ganon": 11,
+        "bosshunt_include_aga": "false",
+    }
+
+    def test_bosshunt_eleven_without_agas_clamped_down(self):
+        assert self.world.door_rando_world.bosses_ganon[1] == 9
