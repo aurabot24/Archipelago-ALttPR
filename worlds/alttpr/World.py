@@ -41,7 +41,7 @@ from .ALttPDoorRandomizer.Rom import apply_rom_settings, hud_format_text, patch_
 from .ALttPDoorRandomizer.RoomData import create_rooms
 from .ALttPDoorRandomizer.Rules import set_rules
 from .Client import ALttPRSNIClient
-from . import Items, Regions, Rules
+from . import Items, LocationGroups, Regions, Rules
 from . import Options as alttpr_options  # rename due to a name conflict with World.options
 from .Rom import ALttPRRom, JAP10HASH
 
@@ -105,6 +105,7 @@ class ALttPRWorld(World):
     # Our world class must have a static location_name_to_id and item_name_to_id defined.
     item_name_to_id = Items.item_name_to_id
     location_name_to_id = Regions.lookup_name_to_id
+    location_name_groups = LocationGroups.location_name_groups
     item_name_groups = {
         "Bottles": {"Bottle", "Bottle (Green Potion)", "Bottle (Red Potion)", "Bottle (Blue Potion)", "Bottle (Bee)", "Bottle (Good Bee)", "Bottle (Fairy)"},
         "Compasses": {"Compass (Escape)",
