@@ -729,8 +729,8 @@ class ALttPRWorld(World):
         if sprite != "link" and sprite not in Sprites.sprites:
             errors.append(f"{self.options.sprite.value} is not a valid sprite.")
 
-        if self.options.swordless.value and self.options.ganon_vulnerability_item in ["bombos", "ether", "quake"]:
-            errors.append(f"Swordless mode cannot require {self.options.ganon_vulnerability_item.value} to defeat Ganon.")
+        if self.options.swordless and self.options.ganon_vulnerability_item in ["bombos", "ether", "quake"]:
+            errors.append(f"Swordless mode cannot require {self.options.ganon_vulnerability_item.current_key} to defeat Ganon.")
 
         start_inventory = self.options.start_inventory.value.keys()
         if "Ocarina" in start_inventory and (self.options.pre_activated_flute or self.options.world_mode == "inverted"):
@@ -750,24 +750,26 @@ class ALttPRWorld(World):
         # Clamp down the Triforce Piece total and goal to a legal value, if needed
         max_triforce_pieces = 100 + (24 if self.options.shopsanity else 0) + (714 if self.options.enemy_drop_shuffle == "underworld" else 0)
         if self.options.bombless_start:
-            max_triforce_pieces = max_triforce_pieces - 2
+            max_triforce_pieces -= 2
         if self.options.goal == "trinity":
             # Placing the Triforce on ped means one less location to fit Triforce Pieces
-            max_triforce_pieces = max_triforce_pieces - 1
+            max_triforce_pieces -= 1
         if self.options.door_shuffle != "vanilla":
             # Maps, Compasses, and Big Keys can be added for HC/CT
-            max_triforce_pieces = max_triforce_pieces - 4
+            max_triforce_pieces -= 4
             if self.options.extra_keys.value != 0:
                 # Extra keys adds at least 13 keys to the itempool, and potentially up to 37 with very specific dungeon key counts
                 # There are 61 vanilla keys, and the extra_keys option should be divided by 10 to make a percentage,
                 # hence the hardcoded 6 here.
-                max_triforce_pieces = max_triforce_pieces - ((6 * self.options.extra_keys.value) + 13)
+                max_triforce_pieces -= ((6 * self.options.extra_keys.value) + 13)
+            if self.options.door_type_shuffle == "chaos":
+                max_triforce_pieces -= 52
         if self.options.potsanity == "lottery":
-            max_triforce_pieces = max_triforce_pieces + 850  # Approximate, it always hits the 850 max
+            max_triforce_pieces += 850  # Approximate, it always hits the 850 max
         elif self.options.potsanity == "dungeon":
-            max_triforce_pieces = max_triforce_pieces + 639
+            max_triforce_pieces += 639
         elif self.options.potsanity == "cave" or self.options.potsanity == "cavekeys":
-            max_triforce_pieces = max_triforce_pieces + 144
+            max_triforce_pieces += 144
         max_triforce_pieces = min(max_triforce_pieces, 850)  # More than 850 Triforce Pieces causes errors in standalone OWR, so this is a hard ceiling
 
         triforce_total = self.options.triforce_hunt_total.value
