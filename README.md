@@ -29,6 +29,7 @@ The setup for this APWorld is largely identical to the [setup guide for the exis
 * AP items are visually distinct: progressive items appear as green clocks, useful items as blue clocks, and filler/trap items as red clocks,
 * Can be generated without a ROM file
 * Universal Tracker support
+* Location groups by dungeon, overworld district and kind of check (Pots, Shops...), for trackers and yamls
  
 ## Known Bugs:
 * Rare generation failures or extremely slow generation times, mostly with door rando
