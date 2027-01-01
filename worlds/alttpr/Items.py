@@ -297,7 +297,9 @@ def get_random_filler_item_name(world: ALttPRWorld) -> str:
 
 
 def get_classification(name: str, progressive_bug_net: bool) -> ItemClassification:
-    if name in progressive_items:
+    if name == "Triforce Piece":
+        classification = ItemClassification.progression_deprioritized
+    elif name in progressive_items:
         classification = ItemClassification.progression
     elif name in useful_items:
         classification = ItemClassification.useful
